@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Track Complaint - WaterWatch</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="icon" type="image/png" href="assets/favicon.png" />
+  </head>
+
+  <body>
+    <!-- HEADER -->
+    <header>
+      <a href="index.html">
+        <img src="assets/logo.png" alt="WaterWatch Logo" />
+      </a>
+
+      <nav id="navBar">
+        <a href="index.html">Home</a>
+        <a href="complaint.html">Raise Complaint</a>
+        <a href="my-complaints.html">My Complaints</a>
+
+        <a href="track.html">Track</a>
+        <span id="userSection"></span>
+      </nav>
+    </header>
+
+    <!-- TRACK SECTION -->
+    <div class="container" id="trackContainer">
+      <h2>Track Your Complaint</h2>
+      <p>Enter your complaint ID</p>
+
+      <form id="trackForm">
+        <input
+          type="text"
+          id="complaintId"
+          placeholder="e.g. WW-12345"
+          required
+        />
+        <br /><br />
+        <button type="submit">Track Complaint</button>
+      </form>
+
+      <div id="statusBox" style="display: none; margin-top: 20px"></div>
+    </div>
+
+    <footer>WaterWatch © 2026</footer>
+
+    <script>
+      const user = JSON.parse(localStorage.getItem("user"));
+      const userSection = document.getElementById("userSection");
+      const navBar = document.getElementById("navBar");
+
+      // ===== LOGIN PROTECTION =====
+      if (!user) {
+        alert("Please login first.");
+        window.location.href = "login.html";
+      }
+
+      // ===== HEADER CONTROL =====
+      if (user) {
+        // Show Admin link only for ADMIN
+        if (user.role === "ADMIN") {
+          const adminLink = document.createElement("a");
+          adminLink.href = "admin.html";
+          adminLink.innerText = "Admin";
+          navBar.insertBefore(adminLink, userSection);
+        }
+
+        userSection.innerHTML = `
+          <span style="margin-left:15px;">👤 ${user.name}</span>
+          <button onclick="logout()" style="margin-left:10px; padding:5px 10px; cursor:pointer;">
+            Logout
+          </button>
+        `;
+      } else {
+        userSection.innerHTML = `
+          <a href="login.html">Login</a>
+          <a href="register.html" style="margin-left:10px;">Register</a>
+        `;
+      }
+
+      function logout() {
+        localStorage.removeItem("user");
+        window.location.href = "index.html";
+      }
+
+      // ===== TRACK COMPLAINT =====
+      document
+        .getElementById("trackForm")
+        .addEventListener("submit", function (e) {
+          e.preventDefault();
+
+          const id = document.getElementById("complaintId").value;
+
+          fetch(`http://localhost:8080/api/complaints/${id}`)
+            .then((res) => {
+              if (!res.ok) throw new Error();
+              return res.json();
+            })
+            .then((c) => {
+              document.getElementById("statusBox").style.display = "block";
+              document.getElementById("statusBox").innerHTML = `
+                <hr /><br />
+                <p><strong>Status:</strong> ${c.status}</p>
+                <p><strong>Issue:</strong> ${c.issueType}</p>
+                <p><strong>Area:</strong> ${c.area}, ${c.city}</p>
+                <p><strong>Urgency:</strong> ${c.urgency}</p>
+              `;
+            })
+            .catch(() => {
+              alert("Complaint not found.");
+            });
+        });
+    </script>
+  </body>
+</html>

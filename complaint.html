@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Raise Complaint - WaterWatch</title>
+    <link rel="icon" type="image/png" href="assets/favicon.png" />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+
+  <body>
+    <!-- HEADER -->
+    <header>
+      <a href="index.html">
+        <img src="assets/logo.png" alt="WaterWatch Logo" />
+      </a>
+
+      <nav>
+        <a href="index.html">Home</a>
+        <a href="track.html">Track</a>
+        <a href="my-complaints.html">My Complaints</a>
+        <span id="adminLink"></span>
+        <span id="userSection"></span>
+      </nav>
+    </header>
+
+    <!-- FORM -->
+    <div class="container" id="complaintContainer">
+      <h2>Raise a Water Complaint</h2>
+      <p>Please fill the details below carefully</p>
+
+      <form id="complaintForm">
+        <label>Issue Type *</label><br />
+        <select id="issueType" required style="width: 100%; padding: 10px">
+          <option value="">Select issue</option>
+          <option>Water Leakage</option>
+          <option>No Water Supply</option>
+          <option>Water Quality Issue</option>
+          <option>Pipeline Damage</option>
+        </select>
+        <br /><br />
+
+        <label>City *</label><br />
+        <select
+          id="city"
+          required
+          onchange="loadAreas()"
+          style="width: 100%; padding: 10px"
+        >
+          <option value="">Select city</option>
+          <option value="Vijayawada">Vijayawada</option>
+          <option value="Hyderabad">Hyderabad</option>
+        </select>
+        <br /><br />
+
+        <label>Area / Locality *</label><br />
+        <select id="area" required style="width: 100%; padding: 10px">
+          <option value="">Select area</option>
+        </select>
+        <br /><br />
+
+        <label>Full Address *</label><br />
+        <textarea
+          id="address"
+          rows="3"
+          required
+          placeholder="House no, street, landmark"
+          style="width: 100%; padding: 10px"
+        ></textarea>
+        <br /><br />
+
+        <label>Description (optional)</label><br />
+        <input
+          type="text"
+          id="description"
+          placeholder="Briefly describe the issue"
+        />
+        <br /><br />
+
+        <label>Urgency Level *</label><br />
+        <select id="urgency" required style="width: 100%; padding: 10px">
+          <option value="">Select urgency</option>
+          <option>Low</option>
+          <option>Medium</option>
+          <option>High</option>
+        </select>
+        <br /><br />
+
+        <button type="submit">Submit Complaint</button>
+      </form>
+    </div>
+
+    <footer>WaterWatch © 2026</footer>
+
+    <script>
+      const user = JSON.parse(localStorage.getItem("user"));
+      const userSection = document.getElementById("userSection");
+      const adminLink = document.getElementById("adminLink");
+      const complaintContainer = document.getElementById("complaintContainer");
+
+      if (!user) {
+        window.location.href = "login.html";
+      }
+
+      if (user) {
+        userSection.innerHTML = `
+          <span style="margin-left:15px;">👤 ${user.name}</span>
+          <a href="#" onclick="logout()" style="
+              margin-left:15px;
+              background:#0ea5e9;
+              color:white;
+              padding:6px 12px;
+              border-radius:6px;
+              text-decoration:none;
+          ">Logout</a>
+        `;
+
+        if (user.role === "ADMIN") {
+          adminLink.innerHTML = `<a href="admin.html" style="margin-left:10px;">Admin</a>`;
+          complaintContainer.innerHTML =
+            "<h3>Admins cannot raise complaints.</h3>";
+        }
+      }
+
+      function logout() {
+        localStorage.removeItem("user");
+        window.location.href = "login.html";
+      }
+
+      function loadAreas() {
+        const city = document.getElementById("city").value;
+        const area = document.getElementById("area");
+        area.innerHTML = '<option value="">Select area</option>';
+
+        const data = {
+          Vijayawada: ["Benz Circle", "Tadepalli", "Gannavaram", "Kanuru"],
+          Hyderabad: ["Banjara Hills", "Madhapur", "Kukatpally", "Gachibowli"],
+        };
+
+        if (data[city]) {
+          data[city].forEach((a) => {
+            const opt = document.createElement("option");
+            opt.value = a;
+            opt.text = a;
+            area.add(opt);
+          });
+        }
+      }
+
+      // GPS + SUBMIT
+      document
+        .getElementById("complaintForm")
+        ?.addEventListener("submit", function (event) {
+          event.preventDefault();
+
+          if (!navigator.geolocation) {
+            alert("Geolocation is not supported by your browser.");
+            return;
+          }
+
+          navigator.geolocation.getCurrentPosition(
+            function (position) {
+              const latitude = position.coords.latitude;
+              const longitude = position.coords.longitude;
+
+              const payload = {
+                issueType: document.getElementById("issueType").value,
+                city: document.getElementById("city").value,
+                area: document.getElementById("area").value,
+                address: document.getElementById("address").value,
+                urgency: document.getElementById("urgency").value,
+                description: document.getElementById("description").value,
+                userEmail: user.email,
+                latitude: latitude,
+                longitude: longitude,
+              };
+
+              fetch("http://localhost:8080/api/complaints", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload),
+              })
+                .then((res) => {
+                  if (!res.ok)
+                    return res.text().then((text) => {
+                      throw new Error(text);
+                    });
+                  return res.json();
+                })
+                .then((data) => {
+                  alert(
+                    "Complaint submitted successfully!\nYour Complaint ID: " +
+                      data.complaintId,
+                  );
+                  window.location.href = "track.html";
+                })
+                .catch((err) => {
+                  alert(err.message);
+                });
+            },
+            function () {
+              alert("Location permission is required to raise complaint.");
+            },
+          );
+        });
+    </script>
+  </body>
+</html>

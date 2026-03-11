@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>My Complaints - WaterWatch</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="icon" type="image/png" href="assets/favicon.png" />
+  </head>
+
+  <body>
+    <header>
+      <a href="index.html">
+        <img src="assets/logo.png" alt="WaterWatch Logo" />
+      </a>
+
+      <nav>
+        <a href="index.html">Home</a>
+        <a href="complaint.html">Raise Complaint</a>
+        <a href="track.html">Track</a>
+        <a href="my-complaints.html">My Complaints</a>
+        <span id="userSection"></span>
+      </nav>
+    </header>
+
+    <div class="container" style="max-width: 1000px">
+      <h2>My Complaints</h2>
+      <p>All complaints raised by you</p>
+
+      <table style="width: 100%; border-collapse: collapse; margin-top: 20px">
+        <thead>
+          <tr style="background: #e0f7ff">
+            <th style="padding: 10px; border: 1px solid #cbd5e1">ID</th>
+            <th style="padding: 10px; border: 1px solid #cbd5e1">Issue</th>
+            <th style="padding: 10px; border: 1px solid #cbd5e1">City</th>
+            <th style="padding: 10px; border: 1px solid #cbd5e1">Area</th>
+            <th style="padding: 10px; border: 1px solid #cbd5e1">Urgency</th>
+            <th style="padding: 10px; border: 1px solid #cbd5e1">Status</th>
+            <th style="padding: 10px; border: 1px solid #cbd5e1">Date</th>
+          </tr>
+        </thead>
+        <tbody id="complaintTableBody"></tbody>
+      </table>
+    </div>
+
+    <footer>WaterWatch © 2026</footer>
+
+    <script>
+      const API = "http://localhost:8080/api/complaints";
+      const user = JSON.parse(localStorage.getItem("user"));
+      const userSection = document.getElementById("userSection");
+
+      // LOGIN PROTECTION
+      if (!user) {
+        alert("Please login first.");
+        window.location.href = "login.html";
+      } else {
+        userSection.innerHTML = `
+          <span>👤 ${user.name}</span>
+          <button onclick="logout()" style="margin-left:10px;">Logout</button>
+        `;
+      }
+
+      function logout() {
+        localStorage.removeItem("user");
+        window.location.href = "login.html";
+      }
+
+      // LOAD USER COMPLAINTS
+      window.onload = function () {
+        fetch(`${API}/user/${user.email}`)
+          .then((res) => res.json())
+          .then((data) => {
+            const table = document.getElementById("complaintTableBody");
+            table.innerHTML = "";
+
+            if (data.length === 0) {
+              table.innerHTML =
+                "<tr><td colspan='7'>No complaints found.</td></tr>";
+              return;
+            }
+
+            data.forEach((c) => {
+              const row = document.createElement("tr");
+
+              row.innerHTML = `
+                <td style="padding:10px; border:1px solid #cbd5e1;">${c.complaintId}</td>
+                <td style="padding:10px; border:1px solid #cbd5e1;">${c.issueType}</td>
+                <td style="padding:10px; border:1px solid #cbd5e1;">${c.city}</td>
+                <td style="padding:10px; border:1px solid #cbd5e1;">${c.area}</td>
+                <td style="padding:10px; border:1px solid #cbd5e1;">${c.urgency}</td>
+                <td style="padding:10px; border:1px solid #cbd5e1;">${c.status}</td>
+                <td style="padding:10px; border:1px solid #cbd5e1;">
+                  ${new Date(c.createdAt).toLocaleString()}
+                </td>
+              `;
+
+              table.appendChild(row);
+            });
+          })
+          .catch(() => {
+            alert("Failed to load complaints.");
+          });
+      };
+    </script>
+  </body>
+</html>

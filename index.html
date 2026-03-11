@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>WaterWatch</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="icon" type="image/png" href="assets/favicon.png" />
+  </head>
+
+  <body>
+    <header>
+      <a href="index.html">
+        <img src="assets/logo.png" alt="WaterWatch Logo" />
+      </a>
+
+      <nav id="mainNav">
+        <a href="index.html">Home</a>
+        <a href="complaint.html">Raise Complaint</a>
+        <a href="track.html">Track</a>
+        <a href="my-complaints.html">My Complaints</a>
+
+        <span id="adminLink"></span>
+        <span id="userSection"></span>
+      </nav>
+    </header>
+
+    <div class="container">
+      <h1>
+        <span class="title-water">Water</span>
+        <span class="title-watch">Watch</span>
+      </h1>
+
+      <p>Cloud-based monitoring for everyday water issues</p>
+      <br />
+
+      <div id="complaintButton"></div>
+    </div>
+
+    <footer>WaterWatch © 2026</footer>
+
+    <script>
+      const user = JSON.parse(localStorage.getItem("user"));
+      const userSection = document.getElementById("userSection");
+      const adminLink = document.getElementById("adminLink");
+      const complaintButton = document.getElementById("complaintButton");
+
+      // ===== HEADER LOGIC =====
+      if (user) {
+        userSection.innerHTML = `
+          <span style="margin-left:15px;">👤 ${user.name}</span>
+          <a href="#" onclick="logout()" style="
+              margin-left:15px;
+              background:#0ea5e9;
+              color:white;
+              padding:6px 12px;
+              border-radius:6px;
+              text-decoration:none;
+          ">Logout</a>
+        `;
+
+        // Show admin link if ADMIN
+        if (user.role === "ADMIN") {
+          adminLink.innerHTML = `
+            <a href="admin.html" style="margin-left:10px;">Admin</a>
+          `;
+        }
+
+        // Show complaint button
+        complaintButton.innerHTML = `
+          <a href="complaint.html">
+            <button>Raise a Complaint</button>
+          </a>
+        `;
+      } else {
+        userSection.innerHTML = `
+          <a href="login.html">Login</a>
+          <a href="register.html" style="margin-left:10px;">Register</a>
+        `;
+
+        complaintButton.innerHTML = `
+          <p>Please login to raise a complaint.</p>
+        `;
+      }
+
+      function logout() {
+        localStorage.removeItem("user");
+        window.location.href = "index.html";
+      }
+    </script>
+  </body>
+</html>

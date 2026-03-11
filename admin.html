@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Admin Dashboard - WaterWatch</title>
+    <link rel="icon" type="image/png" href="assets/favicon.png" />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+
+  <body>
+    <header>
+      <a href="index.html">
+        <img src="assets/logo.png" alt="WaterWatch Logo" />
+      </a>
+
+      <nav>
+        <a href="index.html">Home</a>
+        <a href="complaint.html">Raise Complaint</a>
+        <a href="track.html">Track</a>
+        <span id="userSection"></span>
+      </nav>
+    </header>
+
+    <div class="container" style="max-width: 1000px">
+      <h2>Admin Dashboard</h2>
+      <p>Complaint Monitoring & Area Analysis</p>
+
+      <!-- SUMMARY SECTION -->
+      <h3>📊 City Summary</h3>
+      <div id="citySummary"></div>
+
+      <h3 style="margin-top: 30px">📍 Area Summary</h3>
+      <div id="areaSummary"></div>
+
+      <h3 style="margin-top: 30px; color: red" id="topArea"></h3>
+
+      <!-- TABLE SECTION -->
+      <h3 style="margin-top: 40px">All Complaints</h3>
+
+      <table style="width: 100%; border-collapse: collapse; margin-top: 20px">
+        <thead>
+          <tr style="background: #e0f7ff">
+            <th style="padding: 10px; border: 1px solid #cbd5e1">ID</th>
+            <th style="padding: 10px; border: 1px solid #cbd5e1">Issue</th>
+            <th style="padding: 10px; border: 1px solid #cbd5e1">City</th>
+            <th style="padding: 10px; border: 1px solid #cbd5e1">Area</th>
+            <th style="padding: 10px; border: 1px solid #cbd5e1">Urgency</th>
+            <th style="padding: 10px; border: 1px solid #cbd5e1">Status</th>
+          </tr>
+        </thead>
+        <tbody id="complaintTableBody"></tbody>
+      </table>
+    </div>
+
+    <footer>WaterWatch © 2026</footer>
+
+    <script>
+      const API = "http://localhost:8080/api/complaints";
+      const user = JSON.parse(localStorage.getItem("user"));
+      const userSection = document.getElementById("userSection");
+
+      // ROLE PROTECTION
+      if (!user || user.role !== "ADMIN") {
+        alert("Admin access only!");
+        window.location.href = "login.html";
+      } else {
+        userSection.innerHTML = `
+          <span>👤 ${user.name}</span>
+          <button onclick="logout()" style="margin-left:10px;">Logout</button>
+        `;
+      }
+
+      function logout() {
+        localStorage.removeItem("user");
+        window.location.href = "login.html";
+      }
+
+      window.onload = function () {
+        loadComplaints();
+        loadCitySummary();
+        loadAreaSummary();
+      };
+
+      // LOAD TABLE
+      function loadComplaints() {
+        fetch(API)
+          .then((res) => res.json())
+          .then((data) => {
+            const table = document.getElementById("complaintTableBody");
+            table.innerHTML = "";
+
+            data.forEach((c) => {
+              const row = document.createElement("tr");
+
+              row.innerHTML = `
+                <td style="padding:10px; border:1px solid #cbd5e1;">${c.complaintId}</td>
+                <td style="padding:10px; border:1px solid #cbd5e1;">${c.issueType}</td>
+                <td style="padding:10px; border:1px solid #cbd5e1;">${c.city}</td>
+                <td style="padding:10px; border:1px solid #cbd5e1;">${c.area}</td>
+                <td style="padding:10px; border:1px solid #cbd5e1;">${c.urgency}</td>
+
+                <td style="padding:10px; border:1px solid #cbd5e1;">
+                  
+                  <!-- STATUS BADGE -->
+                  <span class="status-badge ${
+                    c.status === "Pending"
+                      ? "status-pending"
+                      : c.status === "In Progress"
+                        ? "status-progress"
+                        : "status-resolved"
+                  }">
+                    ${c.status}
+                  </span>
+                  <br/><br/>
+
+                  <!-- DROPDOWN -->
+                  <select id="status-${c.complaintId}">
+                    <option ${c.status === "Pending" ? "selected" : ""}>Pending</option>
+                    <option ${c.status === "In Progress" ? "selected" : ""}>In Progress</option>
+                    <option ${c.status === "Resolved" ? "selected" : ""}>Resolved</option>
+                  </select>
+
+                  <button onclick="updateStatus('${c.complaintId}')">
+                    Save
+                  </button>
+                </td>
+              `;
+
+              table.appendChild(row);
+            });
+          });
+      }
+
+      function updateStatus(id) {
+        const newStatus = document.getElementById(`status-${id}`).value;
+
+        fetch(`${API}/${id}/status?status=${newStatus}`, {
+          method: "PUT",
+        })
+          .then((res) => {
+            if (!res.ok) throw new Error();
+            return res.json();
+          })
+          .then(() => {
+            alert("Status updated successfully!");
+            loadComplaints();
+            loadCitySummary();
+            loadAreaSummary();
+          })
+          .catch(() => {
+            alert("Failed to update status.");
+          });
+      }
+
+      // CITY SUMMARY
+      function loadCitySummary() {
+        fetch(`${API}/summary/city`)
+          .then((res) => res.json())
+          .then((data) => {
+            const div = document.getElementById("citySummary");
+            div.innerHTML = "";
+
+            data.forEach((item) => {
+              div.innerHTML += `<p><strong>${item[0]}</strong> : ${item[1]} complaints</p>`;
+            });
+          });
+      }
+
+      // AREA SUMMARY
+      function loadAreaSummary() {
+        fetch(`${API}/summary/area`)
+          .then((res) => res.json())
+          .then((data) => {
+            const div = document.getElementById("areaSummary");
+            div.innerHTML = "";
+
+            let max = 0;
+            let topArea = "";
+
+            data.forEach((item) => {
+              div.innerHTML += `<p>${item[0]} : ${item[1]} complaints</p>`;
+
+              if (item[1] > max) {
+                max = item[1];
+                topArea = item[0];
+              }
+            });
+
+            if (topArea) {
+              document.getElementById("topArea").innerText =
+                "⚠️ High Complaint Area: " +
+                topArea +
+                " (" +
+                max +
+                " complaints)";
+            }
+          });
+      }
+    </script>
+  </body>
+</html>
